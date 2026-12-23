@@ -49,12 +49,53 @@
     "enabled": true
   },
   "flow": {
-    "modules": [],
+    "modules": [
+      {
+        "name": "Web服务与接口",
+        "paths": [
+          "server/main.go",
+          "server/http.go"
+        ],
+        "design": "详细设计/Web服务与接口/README.md"
+      },
+      {
+        "name": "配置与存储",
+        "paths": [
+          "server/config.go"
+        ],
+        "design": "详细设计/配置与存储/README.md"
+      },
+      {
+        "name": "IP检测",
+        "paths": [
+          "server/ip.go"
+        ],
+        "design": "详细设计/IP检测/README.md"
+      },
+      {
+        "name": "DNS同步与调度",
+        "paths": [
+          "server/ddns.go",
+          "server/provider.go",
+          "server/provider_*.go",
+          "server/logbuf.go"
+        ],
+        "design": "详细设计/DNS同步与调度/README.md"
+      },
+      {
+        "name": "前端页面",
+        "paths": [
+          "ui/**"
+        ],
+        "design": "详细设计/前端页面/README.md"
+      }
+    ],
     "test_paths": [
       "tests/**",
       "test/**",
       "**/test_*.py",
-      "**/*_test.py"
+      "**/*_test.py",
+      "**/*_test.go"
     ],
     "require_report": false,
     "strict": false,

@@ -118,3 +118,16 @@
 ```markdown
 | <YYYY-MM-DD> | <模块名> | [<模块文档>](src/<镜像代码路径>.md) | <回归命令与结果> | <状态与一句话结论> |
 ```
+| 2026-12-23 | server/main.go | [server/main.go](src/server/main.go.md) | go test 通过 | 已完成：启动/监听/优雅退出自检通过 |
+| 2026-12-23 | server/http.go | [server/http.go](src/server/http.go.md) | go test 通过 | 已完成：路由/错误信封/脱敏自检通过 |
+| 2026-12-23 | server/config.go | [server/config.go](src/server/config.go.md) | go test 通过 | 已完成：规范化与校验修复后通过 |
+| 2026-12-23 | server/ip.go | [server/ip.go](src/server/ip.go.md) | go test 通过 | 已完成：IPv4 边界修复后通过 |
+| 2026-12-23 | server/ddns.go | [server/ddns.go](src/server/ddns.go.md) | go test 通过 | 已完成：调度并发与重试自检通过 |
+| 2026-12-23 | server/logbuf.go | [server/logbuf.go](src/server/logbuf.go.md) | go test 通过 | 已完成：裁剪长度修复后通过 |
+| 2026-12-23 | server/provider.go | [server/provider.go](src/server/provider.go.md) | go test 通过 | 已完成：zone 匹配与编码自检通过 |
+| 2026-12-23 | server/provider_alidns.go | [server/provider_alidns.go](src/server/provider_alidns.go.md) | go test 通过 | 已完成：模拟端点测试通过 |
+| 2026-12-23 | server/provider_tencentcloud.go | [server/provider_tencentcloud.go](src/server/provider_tencentcloud.go.md) | go test 通过 | 已完成：模拟端点测试通过 |
+| 2026-12-23 | server/provider_cloudflare.go | [server/provider_cloudflare.go](src/server/provider_cloudflare.go.md) | go test 通过 | 已完成：模拟端点与分页通过 |
+| 2026-12-23 | server/provider_huaweicloud.go | [server/provider_huaweicloud.go](src/server/provider_huaweicloud.go.md) | go test 通过 | 已完成：签名构造修复后通过 |
+| 2026-12-23 | ui/app.js | [ui/app.js](src/ui/app.js.md) | go test 通过 | 已完成：相对路径与 XSS 静态检查通过 |
+| 2026-12-23 | ui/index.html | [ui/index.html](src/ui/index.html.md) | go test 通过 | 已完成：DOM 与相对资源检查通过 |

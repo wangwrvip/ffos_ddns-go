@@ -1,4 +1,4 @@
-APP_ID := com.example.app
+APP_ID := com.ffos.ddnsgo
 
 .PHONY: build test pack clean
 

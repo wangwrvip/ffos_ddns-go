@@ -7,3 +7,8 @@ dist/
 # >>> doc-kit begin >>>
 docs/开发文档/记忆/草稿本.md
 # <<< doc-kit end <<<
+
+# 本地环境与缓存文件
+fnos.host
+__pycache__/
+app-key.json

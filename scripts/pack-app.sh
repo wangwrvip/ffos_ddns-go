@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 将应用目录打包为 .opkg（tar.gz），manifest.json 位于包根。
 # 用法：scripts/pack-app.sh <app-dir> <output.opkg>
-# 排除 .git、node_modules、dist、.ffos-dev 与 *.opkg；拒绝未构建的服务占位符。
+# 排除 .git、node_modules、dist、.ffos-dev、*.opkg、本地环境文件 fnos.host 与 Python 缓存；拒绝未构建的服务占位符。
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -39,7 +39,8 @@ OUT_ABS="$(cd "$OUT_DIR" && pwd)/$(basename "$OUTPUT")"
   fi
   tar -czf "$OUT_ABS" \
     --exclude='.git' --exclude='node_modules' --exclude='dist' --exclude='.ffos-dev' \
-    --exclude='*.opkg' -- "${entries[@]}"
+    --exclude='*.opkg' --exclude='fnos.host' --exclude='__pycache__' --exclude='*.pyc' \
+    -- "${entries[@]}"
 )
 
 echo "已生成应用包：$OUTPUT"

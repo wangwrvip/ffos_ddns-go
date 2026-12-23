@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "com.example.app",
-  "name": "Example App",
+  "id": "com.ffos.ddnsgo",
+  "name": "DDNS-GO",
   "version": "0.1.0",
-  "description": "Example App ffos app",
+  "description": "自动把本机公网 IPv4 / IPv6 地址同步到域名解析的动态 DNS 应用",
   "icon": "icon.svg",
   "trust": "trusted",
   "entry": {

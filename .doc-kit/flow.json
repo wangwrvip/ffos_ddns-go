@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "task": 1,
+  "task_doc": "任务列表/index.md",
+  "name": "ffos 原生 DDNS-GO 应用（自研，4 家服务商）",
+  "title": "ffos 原生 DDNS-GO 应用（自研，4 家服务商）",
+  "started_at": "2026-12-23T03:01:26Z",
+  "start_date": "2026-12-23",
+  "base_ref": "c1c5e79c7d6ba8ff87a7a0dcc6f9a5cd455b9e75",
+  "language": "zh"
+}

@@ -1,62 +1,124 @@
 package main
 
 import (
-	"encoding/json"
+	"context"
+	"errors"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
 )
 
-// defaultPort 是本地直接运行且未设置 FFOS_APP_SOCKET/FFOS_APP_PORT 时的默认端口。
-const defaultPort = "18090"
+// version 是应用版本号，与 manifest.json 保持一致；构造 User-Agent 时使用。
+var version = "0.1.0"
 
-// newHandler 构建服务应用的 HTTP 处理器：
-// /api/hello 返回收到的 ffos 模拟身份头与路径；其余路径从 uiDir 提供静态资源。
-// 参数 uiDir 为前端目录（相对应用工作目录）；返回 http.Handler。
-func newHandler(uiDir string) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/api/hello", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(map[string]string{
-			"message": "hello from ffos app",
-			"path":    r.URL.Path,
-			"query":   r.URL.RawQuery,
-			"userId":  r.Header.Get("X-Ffos-User-Id"),
-			"user":    r.Header.Get("X-Ffos-User"),
-			"role":    r.Header.Get("X-Ffos-Role"),
-			"appId":   r.Header.Get("X-Ffos-App-Id"),
-			"prefix":  r.Header.Get("X-Forwarded-Prefix"),
-		})
-	})
-	mux.Handle("/", http.FileServer(http.Dir(uiDir)))
-	return mux
+// main 是进程入口：启动失败记录日志并以非 0 退出码退出。
+func main() {
+	if err := run(); err != nil {
+		log.Printf("启动失败: %v", err)
+		os.Exit(1)
+	}
 }
 
-// main 根据 ffos 注入的环境变量监听 Unix socket 或 127.0.0.1 端口并启动 HTTP 服务。
-func main() {
-	handler := newHandler(filepath.Join(".", "ui"))
-	var (
-		ln  net.Listener
-		err error
-	)
-	if socket := os.Getenv("FFOS_APP_SOCKET"); socket != "" {
-		_ = os.MkdirAll(filepath.Dir(socket), 0o755)
-		_ = os.Remove(socket)
-		ln, err = net.Listen("unix", socket)
-	} else {
-		port := os.Getenv("FFOS_APP_PORT")
-		if port == "" {
-			port = defaultPort
-		}
-		ln, err = net.Listen("tcp", "127.0.0.1:"+port)
-	}
+// run 创建信号上下文并运行服务，供 main 调用。
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return runWithContext(ctx)
+}
+
+// runWithContext 完成配置加载、调度器启动、HTTP 服务监听与优雅退出。
+// 独立出来便于测试在可控 ctx 下验证启动与关闭流程。
+func runWithContext(ctx context.Context) error {
+	cfgStore := NewConfigStore()
+	cfg, err := cfgStore.Load()
 	if err != nil {
-		log.Fatalf("listen failed: %v", err)
+		log.Printf("读取配置失败，使用默认配置启动: %v", err)
+		cfg = DefaultConfig()
 	}
-	log.Printf("ffos app listening on %s", ln.Addr())
-	if err := http.Serve(ln, handler); err != nil {
-		log.Fatalf("serve failed: %v", err)
+	logs := NewLogBuffer(100)
+	sched := NewScheduler(cfg, logs, nil)
+	handler := newHandler(cfgStore, sched, logs, filepath.Join(".", "ui"))
+
+	ln, err := listenFromEnv()
+	if err != nil {
+		return err
 	}
+	defer ln.Close()
+	log.Printf("ffos-ddns-go %s 监听 %s", version, ln.Addr().String())
+
+	schedCtx, schedCancel := context.WithCancel(ctx)
+	defer schedCancel()
+	schedDone := make(chan struct{})
+	go func() {
+		defer close(schedDone)
+		sched.Start(schedCtx)
+	}()
+
+	srv := &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- srv.Serve(ln)
+	}()
+
+	select {
+	case err := <-errCh:
+		schedCancel()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return nil
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			log.Printf("HTTP 服务关闭失败: %v", err)
+		}
+		schedCancel()
+		select {
+		case <-schedDone:
+		case <-time.After(5 * time.Second):
+			log.Printf("等待调度器退出超时")
+		}
+		return nil
+	}
+}
+
+// listenFromEnv 按 ffos 契约选择监听地址：优先 Unix socket，其次 127.0.0.1 端口。
+func listenFromEnv() (net.Listener, error) {
+	if sock := strings.TrimSpace(os.Getenv("FFOS_APP_SOCKET")); sock != "" {
+		dir := filepath.Dir(sock)
+		if dir != "" && dir != "." {
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				return nil, fmt.Errorf("创建 socket 目录失败: %w", err)
+			}
+		}
+		if err := os.Remove(sock); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("清理旧 socket 失败: %w", err)
+		}
+		return net.Listen("unix", sock)
+	}
+
+	port := strings.TrimSpace(os.Getenv("FFOS_APP_PORT"))
+	if port == "" {
+		port = "18090"
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil || n < 1 || n > 65535 {
+		return nil, fmt.Errorf("FFOS_APP_PORT 非法: %q", port)
+	}
+	return net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(n))
 }
