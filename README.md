@@ -43,6 +43,8 @@ make build    # 生成 bin/server
 make pack     # 生成 dist/com.ffos.ddnsgo.opkg
 ```
 
+`make pack` 只打包运行必需文件：`manifest.json`、`bin/server`、`ui/`，以及存在时的 `app-key.json`、`icon.svg`；源码、文档、工具脚本与本地文件不会进入 `.opkg`。
+
 ## 本地调试
 
 ```bash
